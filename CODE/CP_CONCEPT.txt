@@ -1,0 +1,87 @@
+GITHUB LINK (CODE WITH MIK): https://github.com/MAZHARMIK/Interview_DS_Algo
+GITHUB LINK (YASHWANT): https://github.com/yashwant-dwala/CPP_Refrences
+
+CP_CONCEPT
+PBDS 
+
+
+KADANE ALGO (2 VARIENT) => 
+BUY AND SELL STOCK (5 VARIENT) =>
+DUBLICATE NUMBER => 
+
+MISSING & REPEAT NUMBER => 
+    1) MATH (SUM , SUM2 , MULTIPLY)
+    2) XOR 
+ (N & ~ ( N - 1 )) => RIGHT MOST SET BIT NUMBER 
+
+MERGE TWO SORTED LIST WITHOUT EXTRA SPACE => 
+    1) WITHOUT EXTRA SPACE 
+    2) REVERSE TWO POINTER 
+    3) GAP METHOD 
+
+INVERSION OF ARRAY => 
+
+POW(X,N)=> 
+    1) N IN POW OF 2 => x1 x2 x4 x8 x16 
+    2) x = x*x => way to find x in pow of 2
+    3) which pow of 2 is present in N or not => binary 
+
+mojority element => 
+    moore voting algo work only when cnt > n/2
+
+unique grid path => 
+    1) dp solution ok but then optimize the space as seen in buy and sell stock 
+    2) using combinator 
+
+two sum => 
+    3 varient => (2, 3, 4)
+    (
+    	bool , index 
+    	repeating 	=> dont remove dublicay from outer and inner loop 
+    	no repeating  	=> remove dublicay from outer and inner loop at end 
+    )
+
+        temp = nums[l]
+        while(l < r && nums[l]==temp) l++;              //avoid dublicacy from inner loop (mt1)
+	mp[a[i]] = 0					//avoid dublicacy  from inner loop (mt2)
+
+        while(i+1 < n && nums[i+1]==nums[i])  i++;      //avoid dublicacy from outer loop , i pt to the last element         
+
+
+        while(l < r && nums[l]==temp) l++, fnum1++;     //count freq
+	if(num1 == num2) fnum1*(fnum1-1)/2 else fnum1*fnum2;
+
+    2 sum => 1) Two pointer , Unordered_map 
+
+    3 sum =>  1) Two pointer , Unordered_map 
+
+    4 sum =>  1) two pointer , unordered_map ((two outer loop + two sum loop) + u_m formed after all outer loop + decrease after including in inner loop)
+
+Longest Consecutive Sequence => 
+    1) sort and batch count => 2ptr
+    2) hashing 
+
+Longest subarr with sum k =>
+Number of subarr with sum k => 
+number of subarrays with given xor K => a^b=c , a^c=b 
+
+    1)  ans for subarr ending here ,
+        sum-k = extra which will remove from start (0 to i)
+
+
+
+
+2ptr =>
+two sum , batch count, merge , reverse merge, maxWaterContainer
+silideing window
+prefix and suffix
+PBDS
+UNORDERED_MAP 
+BINARY SEARCH 
+
+
+
+
+
+string => remove extra space adn special character
+
