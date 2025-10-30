@@ -1,10 +1,12 @@
 GITHUB LINK (CODE WITH MIK): https://github.com/MAZHARMIK/Interview_DS_Algo
 GITHUB LINK (YASHWANT): https://github.com/yashwant-dwala/CPP_Refrences
+GITHUB LINK (MOHIT AGRAWAL): https://github.com/mohit-40/DSA/
 
 CP_CONCEPT
 PBDS 
 
-
+Approach: 
+Find The Pattern => 
 KADANE ALGO (2 VARIENT) => 
 BUY AND SELL STOCK (5 VARIENT) =>
 DUBLICATE NUMBER => 
