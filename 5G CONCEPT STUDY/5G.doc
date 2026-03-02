@@ -1,0 +1,16 @@
+#ARQ vs HARQ 
+HARQ implemented in MAC 
+ARQ implemented in RLC
+
+tx              rx
+    x-------> x'   discard(x') ARQ
+                   buffer(x')  HARQ
+    <----nack    
+    x-------> x''  buffer(x''), combine(x',x'') == x       
+    <-----ack
+
+1. chase combining 
+2. incremental redundency 
+
+RTT SAW 
+HARQ processes 
