@@ -1,4 +1,4 @@
-# NRDC 
+######################################################################### NRDC 
 NR Dual Connectivity (NR-DC) is a radio feature that allows a UE to be simultaneously connected to two NR nodes (gNBs) to Increase user throughput
 One acts as the Master Node (MN) and other acts as the Secondary Node (SN)
 all signaling will happen by the master node and data can be split btw master and secondry node, 
@@ -6,29 +6,38 @@ secondry node will provide additional radio resource
 In NR-DC, user-plane data is split at the PDCP layer
 
 here we have implemented intra cu inter du nrdc. 
+suppose 1 cu is connected to du1 and du2, ue is attach to cell of du1 
+Taking about the call flow: 
 if the gnb and ue support nrdc then GNB will configure meas config with A4 event A4 for nbr and start the nrdc guard timer.
-during this timer, ue will send the A4 meas report for the suitable nbr. 
+during nrdc guard timer, ue will send the A4 meas report for the suitable nbr. 
 when this timer exp, the gnb will select the best nbr out of all other for nrdc, and will start the nrdc procedure 
-so during nrdc procedure we will create a drb on that cell
+so during nrdc procedure we will establish a drb on the secondry node 
 
 cu send UCM to master node to update the meas_config(remove A4)
 cu send UCS to secondry node with drbtosetuplist, cu f1u tunnel info, measconfig(add A2) to du2 to create ue context and drb 
 cu send rrc reconfig with drbtoaddlist, master_cell_group_config, secondry_cell_group_config and meas_config (add A2, remove A4)
 
 
-# Inactivity/Resume 
+####################################################################### Inactivity/Resume 
 * UE inactivity is a condition where the UE has no active user data or signaling
-* Radio resources are released but the RRC/NGAP UE context is retained like security context, drb configuration. 
+* Radio resources are released from PHY/MAC/RLC layer but the RRC/NG UE context is retained like security context, drb configuration. 
 * UE is moved from RRC_CONNECTED → RRC_INACTIVE
 * RRC Resume procedure that allows a UE to move from RRC_INACTIVE to RRC_CONNECTED state without full registration. 
 * Till ICS response tak no role of du (authentication, sercurity of nas and rrc msg, ue capability enquiry). du role start from the UCS. 
-  so we retain the ue context at CU and and the RRC resume we resume the drb.
+  so we retain the ue context at CU and and on RRC resume request we resume the drb.
 
-# Measurement Configuration 
+Call flow:
+we configure the inactivitytimer in liboam xml , after that timer ue will move to the inactive state.  
+for resume, Ue will perform rach on gnb and send rrc resume request request as msg 3. 
+gnb will send UCS req with drbtosetuplist , srbtosetuplist, measconfig 
+once we get the response, gnb send rrc resume with rrc container 
+ue will send rrc resume compelete
+
+########################################################################## Measurement Configuration 
 According to the static nbr of the serving cell, cu configured the meas config to the ue via rrc_reconfiguration. 
 When the event condition is matach ue send the meas report to the gnb.
 Measurement configuration include the meas object, report config, meas id.
-meas_object is the freq, report config is the event with theasholds(rsrq,rsrp,sinr), and meas id to map the measobject and report config.  
+meas_object indicate the freq, report config is the event with theasholds(rsrq,rsrp,sinr), and meas id to map the measobject and report config.  
 
 EVENT : 
 Event A1 (Serving becomes better than a threshold)
@@ -37,11 +46,11 @@ Event A3 (Neighbour becomes offset better than SpCell)
 Event A4 (Neighbour becomes better than a threshold)
 Event A5 (SpCell becomes worse than threshold1 and neighbour becomes better than threshold2)
 
-A3 meas report, UE report best nbr pci
+UE send the A3/A5 meas report for HO, in which it will report best nbr pci
 GNB check for condition like 
 Blacklisted pci, Already tried, PCI not Present in NRT, qos flow not supported at target pci. 
 
-# HO 
+########################################################################### HO 
 Handover is the procedure by which an active UE moves its radio connection from one cell (or gNB) to another without interrupting the service.
 
 Intra CU intra DU:
@@ -50,55 +59,140 @@ XN:
 NG:
 
 XN: 
-src gnb send HO_REQUEST to target gnb with uecontextinfo [rrc container->(radiobearerconfig , measconfig , cellgroupconfig), pdu_session_setup_list, ue capability, ue security capability, RAN* key]
-gernerate the key
-establish the pdu session / data forwarding tunnel 
-tar send the handover req ack to src with admitted pdu session, data forwarding tunnel and handover_cmd(rrc container)
-src will send UCM with rrc reconfig to stop and data and tar rrc container 
+src gnb send HO_REQUEST to target gnb with uecontextinfo [pdu_session_setup_list, src rrc container->(radiobearerconfig , measconfig , cellgroupconfig), ue capability, ue security capability, ue security information]
+  tgt gnb select algo and gernerate the key using vertical/horizontal key derivation 
+  establish the pdu session / data forwarding tunnel 
+tar send the handover req ack to src with admitted pdu session, data forwarding tunnel and handover_cmd(tgt rrc container)
+src will send UCM to stop the downlink data to the UE and forward it to target
+src rrc Reconfiguration with tar rrc container to the UE 
 UE will contention-free RACH on the tar and send RRC reconfig complete 
 tar will send the path switch req with tar cu ngu tunnel info and in ack it tell cn ngu tunnel info.
-tar send ue_context_rel to the src.
+release the forwarding tunnel and send ue_context_rel to the src.
+
+##FORWARDING TUNNELS 
+Forwarding Tunnel is the temporary user-plane tunnel between the source gNB and target gNB used to forward in-flight downlink data during handover.
+The Source gNB forwards buffered packets to the Target gNB. Target gNB buffers forwarded downlink packets until the UE completes the handover.
+It is created during Handover preparation, HO req ack include the forwarding tunnel info.
+It is released after Path Switch Ack, as now the downlink data flow directly to the target gNB.
+Usually only DL forwarding is used
 
 
-Forwarding Tunnel Info is the temporary user-plane tunnel between the source gNB and target gNB used to forward in-flight downlink data during handover.
-Target gNB buffers forwarded downlink packets until the UE completes the handover
-released after Path Switch
-only DL forwarding is used
+NG:
+Path switch is not required 
+After the RRC Reconfiguration complete, tar will send the Handover_notify to the cn
+CN will send release cmd to the src gnb 
 
-# Restablishment
+
+
+######################################################################### Restablishment
 RRC Re-establishment is process to reestablish the radio connection after a radio failure, without performing a full connection setup (without authentication, nas/rrc security).
-Reason: 
-*Radio Link Failure (RLF)
-*Handover failure
 
+Reestablishment cause: 
+1. reconfigurationFailure : ue failed to apply the rrc reconfiguration 
+2. handoverFailure : handover procedure failed  
+3. otherFailure : RLF and other 
+
+
+**Radio Link Failure (RLF) : 
+
+N311: Number of in-sync indications
+N310: Number of out-of-sync indications 
+T310: Timer started after N310    
+RLF is declared after T310 timer expires
+
+Weak SSB or UE get out of sync 
+PDCCH/PDSCH decoding failures
+RACH fail during handover
+
+
+CU/DU already has the ue context, rrc/nas security context, srb/drb context is preserved. But the radio conection and  MAC/PHY/RLC parameter at ue are lost.  
+Perfrom RACH for radio connection, Refresh the security key, and send cellgroupconfig to ue again. 
 
 1. UE detects RLF
 2. UE selects reestablishment cell and performs contention-based RACH
-3. UE sends RRC Reestablishment Request in Msg3
+3. UE sends RRC Reestablishment Request in Msg3 which include (PCI, CRNTI, ShortMAC-I, reestablishmentCause) 
 4. GNB will
     if gnb found the old ue context then reestablishment otherwise fallback. 
-    gernerate the new rrc security key
-    send rrc reestab and receive complete 
-5. gnb already has the ue context, rrc/nas security context, srb/drb context is preserved. But the MAC/PHY/RLC state is lost 
-   To reestablish the radio connection, we send cellgroupconfig to the UE.  
+    refresh the new rrc security key
+    send rrc reestab which include ncc count and receive complete 
+5. gnCU  already has the ue context, rrc/nas security context, srb/drb context is preserved. But the MAC/PHY/RLC state is lost 
+   So we send cellgroupconfig to the UE via rrc_reconfiguration.   
 
-
-   CellGroupConfig tells the UE how to rebuild and operate the MAC/PHY/RLC radio configuration.
-   rrc_reestablishment_request (crnti , pci) => meas config, cell group config
 
 #During Intra du/ Inter du HO 
 During HO, we are moving the srb/drb from src to target and establishing the new radio connection. But inbetween we receieved the reestablishment request. 
 we have to reestablish the radio connection along with the drb 
 
+suppose intra cu inter du ho is ongoing , and we have receieved restab on the src du 
+gnb will find old ue context by matching pci/crnti 
 cancle the handover 
 release the context 
 gernerate the new rrc securtiy key 
 send reestablishment and received complelte 
 send UCM with cu f1u tunnel info made during HO.
 recievd UCM res with du f1u tunnel info, cellgroupconfig 
-send rrc reconfig with cellgroupconfig, meas config ,radiobearerconfig(drb,drb)  
+send rrc reconfig with rr container(cellgroupconfig, meas config ,radiobearerconfig(drb,drb))
+ 
 
 
-# Setup 
-# CPP
-# CPP Compilation step 
+Short Maci (short Message Authentication Code) : verify that the UE requesting reestablishment is the same UE that previously had the connection
+
+1. The UE computes ShortMAC-I using the K_RRCint
+ShortMAC-I = MAC(K_RRCint , PCI || C-RNTI)
+2. UE send rrc_reestablishement request which include (PCI, CRNTI, ShortMAC-I, reestablishmentCause) 
+3. When gNB receives the request:
+  It retrieves the old UE context using C-RNTI + PCI.
+  It computes ShortMAC-I using stored security keys.
+  It compares with the value sent by UE and decide the reestablishment and refresh the key and send rrc_reestab to ue
+
+
+
+################################################################## NH(Next hop) and NCC (Next hop chaining count)
+NH: security key used to derive next gNB keys. it is changed in each step.  
+NCC: counter for the NH key chain. 
+Purpose: Secure and fast handovers without core network involvement.
+
+Two Way, horizontal and vertical key derivation: 
+1. Target GNB derive new key using kgnb:  
+K_gNB* = KDF(K_gNB, PCI, ARFCN)
+NH and NCC remain the same 
+
+2. Target GNB derive new key using NH: 
+K_gNB* = KDF(NH1 , PCI , ARFCN_DL)
+NH2 = KDF(K_AMF, NH1)   NCC = 2
+
+
+Why  ? 
+1. Horizontal : less computation , if K_gNB1 is compromise the it would could reveal K_gNB2, K_gNB3.
+2. Vertical: more computation , Break the dependency on previous gNB keys and refresh the key chain.
+So the network uses both mechanisms. 
+
+**FLOW: 
+Only the AMF and UE can calculate the NH. 
+Since the AMF send the kgnb and not the NH value in initial connection setup, so first HO will use the horizontal key derivation.
+During HO preparation, the source gNB sends to target gNB: (current kgnb, NH, NCC, UE security capabilities)
+Target gNB decides whether to derive the new key from: (current k_gnb, NH).
+Then in Path switch req ack, CN will send the next NH and NCC
+
+How UE will know when to use which mechanisms ?
+The RRC message contains SecurityConfigHO which contain the NCC. 
+If NCC changed → use NH
+If NCC same → use current K_gNB
+
+
+
+##Inter AMF HO
+Normally, AMF1 transfers the UE security context to AMF2.
+*UE security capabilities
+*NAS security context
+*key material
+
+AMF2 will compute K_AMF2
+K_AMF2 = KDF(K_AMF1, AMF2_ID)
+and ther key from K_AMF2
+
+UE will recieve a NAS msg from AMF2, and will compute the K_AMF2 and other security key. 
+No authentication is required, but the security key are refresh. 
+
+
+

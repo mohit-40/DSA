@@ -33,7 +33,7 @@ NAS
 3. EACH PROTOCOL SIGNIFICANCE 
 PHY	Transmission over air
 MAC	Scheduling
-RLC	Reliability + Segmentation5
+RLC	Reliability + Segmentation
 PDCP	Security + Header compression
 RRC   Radio connection control
 NAS   Core Network ↔ UE signaling
@@ -45,10 +45,10 @@ PHY:
 MAC:
    Controls how multiple UEs share radio resources.
    1. Resource Scheduling
-   2. Logical Channel Prioritization: if buffer has the SRB and DRB data the MAC decide the priority.
-   3. Multiplexing
-   4. HARQ Management 
-   5. Random Access Control
+   2. Random Access Control
+   3. HARQ Management 
+   4. Logical Channel Prioritization: if buffer has the SRB and DRB data the MAC decide the priority.
+   5. Multiplexing
    6. Buffer Status & Power Control
 RLC:
    1. Segmentation & Reassembly : Segments large PDCP SDUs into smaller RLC PDUs. Reassembles them at receiver. 
@@ -59,37 +59,27 @@ RLC:
 PDCP: 
    1. Ciphering / integrity of RRC,NAS msg and user plane data. 
       user plane data is ciphered but not integrity procted by default because it will adds latency and processing overhead
-   2. 
+   2. Header compression 
 SDAP:
    Maps QoS Flow ↔ DRB.
 RRC: 
    RRC is a decision layer
-   it decide: 
-      * Decides when to connect/release UE
-      * Decides handover
-      * Decides DRB setup
-      * Decides measurement reporting
-      * Decides security activation
 
    1. Controls lifecycle of the radio connection between the GNB and UE:
-      RRC manages: 
+   2. RRC decide and manages: 
          RRC setup
          RRC Release
          RRC Reconfiguration
          RRC Reestablishment
          Handover
-   2. RRC defines measurement configuration  
-   3. RRC define the SIB information.
-   4. Configuration Authority: 
-      RRC configure: 
+   3. RRC decide measurement configuration  
+   4. RRC configure SRB, DRB, QOS Flow grouping. 
+   5. RRC decide the SIB information.
+   6. RRC configure security activation for rrc msg. 
+   7. RRC configure lower layer paramter: 
          MAC parameters
          PDCP parameters 
          RLC mode (AM/UM)
-         Security activation
-         SRB, DRB, QOSFlow 
-   5. RRC configure SRB, DRB, QOS Flow. 
-   6. RRC configure the ciphering and integrity for rrc msg. 
-      (RRC instructs PDCP to enable inegrity and ciphering)
 
 NAS: CN-UE 
    Registration Request
@@ -126,8 +116,6 @@ Numerology (μ) is an index that determines:
 3. Slot duration(T)
 
 Increasing μ => larger subcarrier spacing => decrease slot duration => Faster Scheduling in a time interval 
-                                          => less noise 
-                                          => less coverage 
 
 1 Subframe = 2^μ slot
 Subcarrier spacing = 15*(2^u) = 1 / T 
@@ -270,29 +258,48 @@ firstActiveBWP: These are defined in RRC message
 Default BWP
 regular BWPs
 
-13. SYNCHRONIZATION (when and where)
-Donwlink Synchronization :
-Uplink Synchronization :
-
-
-STEP: 
-Search for synchronization signal 
-Obtain dl synchronization and decode system information 
-perform random access and ul synchronization
-establish dedicated connection and obtain dedicated connection id 
-
-The question is "At which subframe and at which OFDM symbol(s), the Sync signal will be placed" 
-CASE A (PERIODIC TRANSMISSION):                          Put the synchronization signal in a special location in time and frequency domain in a predefined timing interval.
-CASE B (PERIODIC RESOUCE WITH TIME AND FREQ SHIFTING):   The location of synchnronization can be shifted in time and/or frquency domain within a certain window.
-CASE C (ON DEMAND):                                      Network does not transmit the sync signal all the time. It transmit the sync signal only when it gets the transmission request from UE.
-CASE D (PREAMBLE BASED) :                                Network Transmit the synchronization signal at the beginning of each downlink frame as a preamble and UE aquire the synchronization from the preamble.
-
 15. CHANNELS:
 Everything (system info, control signals, user data) over the air is transmitted in radio frames,
 and what goes into those frames is determined by physical channels like PBCH,PRACH, PDCCH, PDSCH, PUCCH , PUSCH, etc. 
 🔹 Coreset → tells UE when and where PDCCH is transmitted
 🔹 PDCCH → tells you about PDSCH
 🔹 PDSCH → carries the actual message/data
+
+1. When RLC sends data, data is mapped to the LCID so MAC knows what type of data it is receiving.
+2. MAC create MAC PDU 
+   MAC will multiplex and prioritize based on different types of data.
+   MAC PDU
+    ├─ DTCH data
+    └─ DCCH data
+3. MAC schedules transmission
+   * chooses MCS
+   * chooses RBs
+   * Assigns HARQ process
+4. MAC sends transport block + parameter to PHY
+5. PHY processes the data
+   * CRC attachment
+   * Channel coding (LDPC)
+   * Rate matching
+   * modulation
+   * radio resource mapping
+6. PHY transmits on physical channel 
+
+Logical channel : Data is transfer from rlc to mac using logical channel.
+                  Data is not physically transmitted “through” a logical channel.
+                  When RLC sends data, data is mapped to the LCID so MAC knows what type of data it is receiving.
+
+5 type of logical channel: 
+BCCH,PCCH,CCCH,DCCH,DTCH
+
+Transport channel : data is transfer from mac to phy using transport channel 
+6 type of transport channel: 
+BCH,RACH,PCH,DL-SCH,UL-SCH
+
+Physical channel : data is transfer from phy to air using radio frame and  what goes in the radio frame is determined by physical channel.  
+6 type of transport channel:
+PBCH,PRACH, PDCCH, PDSCH, PUCCH , PUSCH
+
+
 
 
 16. SSB ( Synchronization Signal Block)
@@ -303,9 +310,24 @@ SSB: SS(PSS+SSS)+PBCH
 PSS + SSS → cell ID and frame timing
 PBCH -> carries MIB 
 
+UE need SSB for continuous downlink synchronization even after ue attach as it contain the frame timing so ue can align with the symbol boundry. 
+
+1. Downlink Synchronization 
+SSB contain the frame timing so UE can align with the symbol boundry. 
+2. Mobility Measurements
+UE measure SSB of serving and neighbor cell. 
+UE calculate the SSB (RSRQ,RSRP,SINR) and send measurement report to gnb 
+3. Beam management (Beam tracking/beam switching)
+cell transmit multiple beam and each beam carry SSB. 
+UE measure SSB of each beam and select the best beam 
+If current beam become weak then UE switch to better beam, 
+4. Detech RLF 
+weak SSB of serving cell result in UE going out-of-syn 
+after N310 count ue start t310 timer
+after t310 timer expire, RLF is declared 
+
 SSB Burst: A short time window (about 5 ms) during which multiple SSBs may be transmitted, often in different beam directions.
 PositionsInBurst: it tell UE the OFDM symbol positions of SSBs which is transmitted in this burst.
-
 
 17. MIB SIB 
 There are 21 SIBs defined in 3GPP
@@ -348,6 +370,16 @@ SRB0 = it is predefined which gnb and ue already know (msg 3 rrc_setup_req is se
 SRB1 = gnb make the srb1 after the rrc_setup_req is recived and send it in rrc_setup 
 SRB2 = it is configured by the network after security activation. (in UCS during PDU setup)
 
+13. SYNCHRONIZATION (when and where)
+Donwlink Synchronization :
+Uplink Synchronization :
+
+The question is "At which subframe and at which OFDM symbol(s), the Sync signal will be placed" 
+CASE A (PERIODIC TRANSMISSION):                          Put the synchronization signal in a special location in time and frequency domain in a predefined timing interval.
+CASE B (PERIODIC RESOUCE WITH TIME AND FREQ SHIFTING):   The location of synchnronization can be shifted in time and/or frquency domain within a certain window.
+CASE C (ON DEMAND):                                      Network does not transmit the sync signal all the time. It transmit the sync signal only when it gets the transmission request from UE.
+CASE D (PREAMBLE BASED) :                                Network Transmit the synchronization signal at the beginning of each downlink frame as a preamble and UE aquire the synchronization from the preamble.
+
 RACH PROCEDURE:
 RACH is done to achive Uplink Synchronization
 Two types of RACH Process : 
@@ -372,7 +404,7 @@ Preamble: UE transmits the preamble on the PRACH.
 5. gnb recevie the msg3 , choose the one with strongest power, replace crnti = tcrnti, create sib1 and send the rrc setup(msg4) with ue identity. 
 6. ue will receive msg4 and if the ue identity matches then the contention is resolved otherwise restart rach OR (t300 timer expire)
 
-gnb send rrc setup with ue identity which include srb_to_setup, master cell group config. 
+gnb send rrc setup with ue identity which include SRB1 config 
 UE send the rrc setup complete which include the NAS msg(registration request)
 gnb select the amf for this ue based on: PLMN, slice, TAC, and send initial_ue_msg which include id, NAS, establishment cause, userlocationinfo, slice
 
@@ -382,8 +414,7 @@ ICS :
    Provide UE context to GNB
    Trigger RRC Security Mode Command 
    Trigger UE capability enquiry
-   Optionally send PDU sessions setup list
-PDU SESSION RESOUCSE SETUP REQ: create drb and map qos flow , share the tunnel id and endpoint bw CN/CU/DU 
+PDU SESSION RESOUCSE SETUP REQ: create drb and map qos flow , share the F1u/NGU tunnel info btw CN/CU/DU 
 
 Integrity: Ensure the msg was not changed 
 Ciphering: Encrypt the msg content 
@@ -459,7 +490,7 @@ GBR and non GBR (guaranteed data rate): A GBR flow has a minimum guaranteed thro
       └── QoS Flow QFI=5 → Internet (non-GBR) → DRB 2
 3. gNB send UCS with cu f1u tunnel info to the DU.
 4. du send UCS response with du f1u tunnel info.
-5. gnb send rrc reconfig with drb config to ue.
+5. gnb send rrc reconfig ue.
 6. gnb send pdu_session_setup_response with the ngu tunnel info.
 
 
@@ -468,11 +499,16 @@ ucs : (srb2)srbtosetup, drbtosetup(CU tunnel id /endpoint), measconfig
 UCS resp :  drbsetuplist (du tunnel id/endpoint), dutocucontainer (measgap, cellgroupconfig)
 rrc reconfig : drbtoaddmod , srbtoaddmod , measconfig , mastercellgroupconfig 
 
+
+
+
+
 IE RELATED: 
 UE can be connected to two type of cell, 
 master cell group config: 
 Secondry cell group config: 
 
 Full config and delta config => cu tell the du to update and replace the configration resptivly.
-
+RRC Reconfiguration: measconfig, radiobearerconfig, cellgroupconfig
+cellgroupconfig: PHY,MAC,RLC config , Spcellconfig 
 
