@@ -1,0 +1,57 @@
+Class: Class is a custom data structure in which we define the variable and the function in the same unit.
+Object: Instance of class
+
+OOPS: 
+1. Encapsulation and data hiding: Binding data and methods together inside a single unit and restricting direct access to some components.
+2. Inheritence: Allows a child class to acquire properties and behavior of a parent class
+3. Polymorphism:
+    * Compile time:
+        Function overloading : Multiple functions with the same name but different parameter
+        operator overloading : Redefining the operators for user-defined data type.
+    * Run time: 
+        Method overriding (virtual function):
+            Pointer of the parent class can point to the object of child class. 
+            So it will call the function by the pointer type instead of object type 
+            So we make the function virtual. 
+4. Abstraction:
+    Pure virtual function: virtual function with no definition in the base class
+    Abstract class: Class with any pure virtual function , object cannot be created 
+    Abstract class is inherit by the child class. 
+
+Smart pointer:
+Automatically manages the lifetime of dynamically allocated memory
+It scope is the scope of the pointer 
+
+1. unique_ptr<int> 
+*Only one owner at a time
+*Cannot be copied, only moved
+
+2. shared_ptr<int> 
+*Multiple owners allowed
+*Uses reference counting
+*Memory freed when count becomes zero
+
+3. weak_ptr<int>
+*Works with shared_ptr
+*Does not increase reference count
+*Used to break circular dependency
+
+Variable lifecycle: 
+1. Local : within the block 
+2. Static: First call for static, At program termination
+3. Global: Before main() start , At program termination
+4. Dynamic: when delete is called 
+
+
+Socket:
+UDP
+TCP
+SCTP
+
+Multithreading 
+
+
+Setup: 
+X86: A system running on an x86 processor architecture.
+NXP: A system running on an NXP ARM processor.
+DPDK: is a library and driver which allows fast user-packer processing by bypassing the Linux kernel.
