@@ -2,19 +2,29 @@ GITHUB LINK (CODE WITH MIK): https://github.com/MAZHARMIK/Interview_DS_Algo
 GITHUB LINK (YASHWANT): https://github.com/yashwant-dwala/CPP_Refrences
 GITHUB LINK (MOHIT AGRAWAL): https://github.com/mohit-40/DSA/
 
-CP_CONCEPT
-PBDS 
+CP_CONCEPT / APPROCH: 
+Data Structure in which Elements are always sorted with data stream: 
+1.Set (iterate)
+2.Priority Queue (cant iterate)
+3.PBDS 
 
-Approach: 
-Find The Pattern => 
+FIND THE PATTER
+MATH
+SLIDING WINDOW 
+BIT MANIPLUTION
+2 POINTER
+DP
+
+
+QUESTION: 
+
 KADANE ALGO (2 VARIENT) => 
 BUY AND SELL STOCK (5 VARIENT) =>
 DUBLICATE NUMBER => 
-
 MISSING & REPEAT NUMBER => 
     1) MATH (SUM , SUM2 , MULTIPLY)
     2) XOR 
- (N & ~ ( N - 1 )) => RIGHT MOST SET BIT NUMBER 
+ (N & ~ ( N - 1 )) => LSSB NUMBER  
 
 MERGE TWO SORTED LIST WITHOUT EXTRA SPACE => 
     1) WITHOUT EXTRA SPACE 

@@ -9,9 +9,16 @@ using namespace std;
 //set + *A.find_by_order, A.order_of_key, (pbds A),(less,greater,less_equal)
 //A.insert, A.erase,s.clear,s.size, ele=*A.upper_bound, ele=*A.lower_bound, pos=s.find(3)
 //for(auto i:A) cout<<i;for(auto it=s.begin();it!=s.end();it++) cout<<*it; 
- 
+
+//sort(freq.begin(), freq.end());
+//sort(freq.begin(), freq.end(), greater<int>());
+
+// Data Structure in which Elements are always sorted
+// set<int>
+// set<int, greater<int>>
 // maxHeap: priority_queue<int> mxh 
 // minHeap: priority_queue<int ,vt<int>, greater<int>> mih 
+
  
 typedef long long           ll;
 typedef unsigned long long  ull;
