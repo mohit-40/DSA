@@ -1,0 +1,8 @@
+coding use key 
+
+1. letter  
+
+2. number key
+3. (){}[]<> 
+4. ;: ,. "'
+5. 

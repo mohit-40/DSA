@@ -9,14 +9,6 @@ PROTOCOL:
 RRC  SDAP 
 NAS
 
-
-1. 
-OSI MODEL 
-1	Physical
-2	Data Link 
-3	Network (RRC NAS)
-4	Transport (TCP UDP SCTP)
-
 2.
 CP UP 
 L1 L2 L3 
@@ -40,26 +32,36 @@ NAS   Core Network ↔ UE signaling
 SDAP  QoS handling for User Plane
 
 PHY:
-   convert bits -> radio signal and transmit the signal over the air 
-
+   Convert bits -> radio signal and transmit the signal over the air 
+   1. CRC attachment : extra bits are added to data before transmission so the receiver can detect errors.
+   2. Channel coding (LDPC) : extra bits are added to data before transmission so the receiver can detect and correct errors.
+   3. Rate matching : After CRC and channel coding, num of bit gernerated dont matach with the availble transmission size then remove or add bit. 
+   4. modulation and demodulation 
+   5. radio resource mapping 
 MAC:
    Controls how multiple UEs share radio resources.
-   1. Resource Scheduling
-   2. Random Access Control
-   3. HARQ Management 
-   4. Logical Channel Prioritization: if buffer has the SRB and DRB data the MAC decide the priority.
-   5. Multiplexing
-   6. Buffer Status & Power Control
+   1. Multiplexing
+   2. Logical Channel Prioritization: if buffer has the SRB and DRB data the MAC decide the priority.
+   3. Resource Scheduling
+   4. Choose MCS 
+   5. HARQ Management 
+   6. Random Access Control
 RLC:
-   1. Segmentation & Reassembly : Segments large PDCP SDUs into smaller RLC PDUs. Reassembles them at receiver. 
+   1. Segmentation & Reassembly : Segments large PDCP PDU into smaller RLC PDUs. Reassembles them at receiver. 
    2. Reliable Delivery: lost radio packet are retransmitted. (AM/UM/TM)
-   3. In-Sequence Delivery: PDCP receives data in sequence. 
+   3. RLC Sequence numbering
+   3. Reorder the packet and provide in-Sequence Delivery to PDCP 
    4. Duplicate Detection: RLC discards duplicates using sequence numbers.
    5. Flow Control : Controls how much data is sent. 
 PDCP: 
    1. Ciphering / integrity of RRC,NAS msg and user plane data. 
-      user plane data is ciphered but not integrity procted by default because it will adds latency and processing overhead
+      User plane data is ciphered but not integrity procted by default because it will adds latency and processing overhead
    2. Header compression 
+   3. PDCP Sequence Numbering
+   4. Reorder the packet and provide in-Sequence Delivery to upper layer 
+      Paket can arrive from multiple rlc path , pdcp reorder them 
+   5. Duplicate Detection
+   6. Split Bearer Support
 SDAP:
    Maps QoS Flow ↔ DRB.
 RRC: 
@@ -80,20 +82,40 @@ RRC:
          MAC parameters
          PDCP parameters 
          RLC mode (AM/UM)
-
 NAS: CN-UE 
    Registration Request
    Authentication Request
    Security Mode Command
    Registration Accept
 
+
+## SDU(service data unit) and PDU(protocol data unit) 
+Each layer receives data from the upper layer as an SDU (Service Data Unit) and converts it into its own PDU (Protocol Data Unit) by adding its own header
+
+1. RRC PDU = RRC Message
+   SDAP PDU = SDAP Header + IP packet 
+
+2. PDCP PDU = PDCP Header + RRC PDU 
+   PDCP PDU = PDCP Header + SDAP PDU 
+
+3. RLC Segments large PDCP PDU into smaller RLC PDUs  
+   RLC send data using logical channel 
+
+   RLC PDU = RLC Header + PDCP PDU segment 
+
+4. MAC will multiplex RLC PDUs and prioritize based on different types of data.
+   MAC send data to PHY using transport channel 
+
+   MAC PDU = MAC Header + (RLC PDU1 | RLC PDU2 | RLC PDU3) multiplex 
+
+5. PHY process and send signal using physical channel 
+
+
 4. 
 RADIO FRAME STRUCTURE 
 Radio Frame in 5G: The Foundation of 5G 
 Everything (system info, control signals, user data) over the air is transmitted in radio frames,
 and what goes into those frames is determined by physical channels like PBCH, PRACH, PDCCH, PDSCH, PUCCH , PUSCH, etc. 
-🔹 PDCCH → tells you about PDSCH
-🔹 PDSCH → carries the actual message/data
 
 A radio frame is time-frequency grid where the OFDM symbols are arranged in time and subcarriers are arranged in frequency.
 📌 10 ms Radio frame => 10 sub frame (1ms each) => 2^μ slot each => 12/14 ofdm symbol (cyclic or extended cyclic)
@@ -138,7 +160,7 @@ orthogonality condition for complex exponential waveform : SCS (Δf) = 1/symbol 
 Modulation: 
    bits data = 10 11 01 
    We will transmit the data in different subcarrier at t1 instead of in same subcarrier at t1-t3.
-   QAM mapping: we assign the amplitude for each bits pattern like 10 = a1, 11 = a2, 01 = a3 
+   2 bits QAM mapping: we assign the amplitude for each bits pattern like 10 = a1, 11 = a2, 01 = a3 
    subcarrier signal: 
       Suppose we follow the cos waveform. 
       sc1 = a1. cos(f1t)
@@ -150,13 +172,14 @@ Demodulation:
    ∫ sc1 . (sc1+sc2+sc3) = a1. T/2
    a1 = ​2/T . ∫r(t). sc1​. dt ​
 
-QAM: 
-In 5G NR, modulation can be: QPSK, 16QAM, 64QAM, 256QAM 
+Modulation is the process of encoding information onto a carrier signal so it can be transmitted over the air.
+Modulation can be : QPSK, 16QAM , 64QAM , 256QAM 
+
 Each subcarrier carries:
-2 bits (QPSK)
-4 bits (16QAM)
-6 bits (64QAM)
-8 bits (256QAM)
+2 bits in QPSK
+4 bits in 16QAM
+6 bits in 64QAM
+8 bits in 256QAM
 
 So if you have 100 subcarriers and 256QAM:
 100×8=800 bits per OFDM symbol
@@ -184,8 +207,7 @@ num RB = (BW/SCS)/12 = BW/(SCS*12)
 CRB(relative to point A) / PRB(relative to BWP)
 
 7. 
-SFN = System Frame Number = 1024 
-SFN is a 10-bit number → it goes from 0 to 1023.
+SFN = System Frame Number = 1024 (0-1023) 
 That means the SFN counter repeats every 10.24 seconds.
 
 ARFCN  = ARFCN is just a number that uniquely identifies a carrier frequency.
@@ -200,10 +222,8 @@ ARFCN  = ARFCN is just a number that uniquely identifies a carrier frequency.
 each symbol in slot can be used for dl or ul or f 
 therioticall 3^14 slot format are possible but 3GPP allows only 61 predefined symbol combination because only practical patterns are useful
 
-for a UE, each slot can have a different slot format, especially in dynamic TDD.
-
-TDD = DL/UL happen same freq 
-FDD = DL/UL happen same time 
+TDD = DL/UL happen diff time 
+FDD = DL/UL happen diff freq 
 
 9. FREQ BAND : it is a range of freq 
 For band n78 => n78 (3.3-3.8 GHz) and NR-ARFCN range: 620000 → 680000
@@ -262,49 +282,27 @@ regular BWPs
 Everything (system info, control signals, user data) over the air is transmitted in radio frames,
 and what goes into those frames is determined by physical channels like PBCH,PRACH, PDCCH, PDSCH, PUCCH , PUSCH, etc. 
 🔹 Coreset → tells UE when and where PDCCH is transmitted
+🔹 CORESET #0: Carries PDCCH scheduling SIB1
 🔹 PDCCH → tells you about PDSCH
 🔹 PDSCH → carries the actual message/data
 
-1. When RLC sends data, data is mapped to the LCID so MAC knows what type of data it is receiving.
-2. MAC create MAC PDU 
-   MAC will multiplex and prioritize based on different types of data.
-   MAC PDU
-    ├─ DTCH data
-    └─ DCCH data
-3. MAC schedules transmission
-   * chooses MCS
-   * chooses RBs
-   * Assigns HARQ process
-4. MAC sends transport block + parameter to PHY
-5. PHY processes the data
-   * CRC attachment
-   * Channel coding (LDPC)
-   * Rate matching
-   * modulation
-   * radio resource mapping
-6. PHY transmits on physical channel 
-
-Logical channel : Data is transfer from rlc to mac using logical channel.
-                  Data is not physically transmitted “through” a logical channel.
-                  When RLC sends data, data is mapped to the LCID so MAC knows what type of data it is receiving.
+Logical channel : Data is transfer from rlc to mac using logical channel. 
 
 5 type of logical channel: 
-BCCH,PCCH,CCCH,DCCH,DTCH
+BCCH,PCCH,CCCH(before rrc),DCCH(after rrc),DTCH(user)
 
 Transport channel : data is transfer from mac to phy using transport channel 
-6 type of transport channel: 
+5 type of transport channel: 
 BCH,RACH,PCH,DL-SCH,UL-SCH
 
-Physical channel : data is transfer from phy to air using radio frame and  what goes in the radio frame is determined by physical channel.  
+Physical channel : data is transfer from phy to air using physical channel.  
 6 type of transport channel:
 PBCH,PRACH, PDCCH, PDSCH, PUCCH , PUSCH
 
 
-
-
 16. SSB ( Synchronization Signal Block)
-signal for establishing downlink synchronization. It gives the UE cell and MIB info. 
-4 OFDM SYMBOL IN 20RB 
+SSB signal is for achieving  downlink synchronization. It gives the UE cell, frame timing and MIB info. 
+SSB time duration and bandwidth is fixed: 4 OFDM SYMBOL IN 20RB 
 
 SSB: SS(PSS+SSS)+PBCH
 PSS + SSS → cell ID and frame timing
@@ -327,7 +325,7 @@ after N310 count ue start t310 timer
 after t310 timer expire, RLF is declared 
 
 SSB Burst: A short time window (about 5 ms) during which multiple SSBs may be transmitted, often in different beam directions.
-PositionsInBurst: it tell UE the OFDM symbol positions of SSBs which is transmitted in this burst.
+SSBPositionsInBurst: it tell UE the OFDM symbol positions of SSBs which is transmitted in this burst.
 
 17. MIB SIB 
 There are 21 SIBs defined in 3GPP
@@ -341,9 +339,9 @@ SIB4 : INTER FREQ NBR
 SIB5 : EUTRA NBR
 SIB19: Satellite assistance information
 
+12. 
 what is dmrs or demodulation reference signal 
 we send a ue specific known reference signal along with the data so the receiver can compare the received dmrs and known dmrs to estimate the channel effects and equalize the data.
-
 
 r=h⋅s+n
 r = received signal 
@@ -354,21 +352,20 @@ n = noise
 compare the received dmrs vs know dmrs to compute h 
 s = r/h
 
-Modulation is the process of encoding information onto a carrier signal so it can be transmitted over the air.
-QPSK, 16QAM , 64QAM , 256QAM 
-
-Coreset : tells UE when and where PDCCH is transmitted
-CORESET #0: Carries PDCCH scheduling SIB1
-
 CSI-RS: CSI describes the current radio channel condition between the UE and the gNB.
 How CSI is obtained
    gNB sends CSI-RS (Channel State Information Reference Signal)
    UE measures the channel
-   UE sends CSI feedback on uplink
+   UE sends CSI feedback
 
-SRB0 = it is predefined which gnb and ue already know (msg 3 rrc_setup_req is send in srb0)
-SRB1 = gnb make the srb1 after the rrc_setup_req is recived and send it in rrc_setup 
-SRB2 = it is configured by the network after security activation. (in UCS during PDU setup)
+13. SRB 
+SRB0 = it is predefined which gnb and ue already know (msg 3 is send in srb0)
+SRB1 = it is configured after the msg3 and it config is send in msg4 (msg 5 is send in srb1)
+SRB2 = it is configured after security activation. (during PDU session setup)
+
+SRB0 = Carry initial RRC messages before a connection is established.
+SRB1 = Carry important RRC signaling message after connection setup.
+SRB2 = used mainly for NAS signaling.
 
 13. SYNCHRONIZATION (when and where)
 Donwlink Synchronization :
@@ -382,9 +379,24 @@ CASE D (PREAMBLE BASED) :                                Network Transmit the sy
 
 RACH PROCEDURE:
 RACH is done to achive Uplink Synchronization
+
 Two types of RACH Process : 
 Contention based (Multiple UE can have same preamble)
 Non Contention Based (Dedicated preamble assigned to the UE)
+
+RACH happen during initial attach, reestablishment, rrc resume, handover, NRDC 
+Contention Based: 
+Msg1 → Random Access Preamble
+Msg2 → Random Access Response (RAR)
+Msg3 → RRCSetupRequest / RRCReestablishmentRequest /RRCResumeRequest
+Msg4 → Contention Resolution
+
+Contention Free: 
+Msg1 → Dedicated Preamble
+Msg2 → Random Access Response
+Msg3 → RRCReconfigurationComplete
+
+Msg4 is to resovle contention, so no msg4 in contention free rach 
 
 Preamble: UE transmits the preamble on the PRACH.
           Uplink signal transmitted by UE to GNB during RACH procedure to request inital access 
@@ -397,30 +409,28 @@ Preamble: UE transmits the preamble on the PRACH.
    from SSB, UE get the time offset to transmit the RACH signal. 
 
 1. UE ramdonly select one of the availble preamble which is a Zadoff chu sequence (predefined 1-64) and tramsmit it on the RACH (PRACH channel)
-2. gnb dont know the RACH timing but it know the time window, so to find the rach timing it correlate all 64 seq with the received signal over a al time interval.
-   there will be high corelation only when the timing are aligned and with same seq.
+2. gnb dont know the RACH timing but it know the time window, so to find the rach timing it correlate all 64 seq with the received signal over time interval.
+   correlation of two same Zadoff seq is high only when the timing are aligned.
 3. gnb send msg2(RAR) that include timing advance (ul signal is aligned with slot boundry), uplink grant and TCRNTI. 
-4. ue send msg3(rrc setup request) over SRB0 that include the ue identity using the uplink grant received in RAR.
-5. gnb recevie the msg3 , choose the one with strongest power, replace crnti = tcrnti, create sib1 and send the rrc setup(msg4) with ue identity. 
+4. ue send msg3 over SRB0 that include the ue identity using the uplink grant received in RAR.
+5. gnb may recevie multiple msg3 if there is contention, choose the one with strongest power, replace crnti = tcrnti, create sib1 and send the msg4 with ue identity. 
 6. ue will receive msg4 and if the ue identity matches then the contention is resolved otherwise restart rach OR (t300 timer expire)
 
-gnb send rrc setup with ue identity which include SRB1 config 
 UE send the rrc setup complete which include the NAS msg(registration request)
 gnb select the amf for this ue based on: PLMN, slice, TAC, and send initial_ue_msg which include id, NAS, establishment cause, userlocationinfo, slice
 
 AUTENTICATION REQ : to verity the UE and network are legitimate and compute security key Kamf.
-SECURITY REQ : to enable  integrity and ciphering of NAS msg
+SECURITY MODE CMD : to enable  integrity and ciphering of NAS msg
 ICS : 
    Provide UE context to GNB
    Trigger RRC Security Mode Command 
    Trigger UE capability enquiry
-PDU SESSION RESOUCSE SETUP REQ: create drb and map qos flow , share the F1u/NGU tunnel info btw CN/CU/DU 
+PDU SESSION RESOUCSE SETUP REQ: create drb and map qos flow , share the F1u/NGU tunnel info btw CU-CN and CU-DU 
 
 Integrity: Ensure the msg was not changed 
 Ciphering: Encrypt the msg content 
 
-Authentication Process:
-K is the root of trust and is master key for the authentication and security of msg. 
+# Authentication Process:
 
 UDM already know the UE 
 1  UE long term secret key (K)
@@ -433,6 +443,8 @@ UE (via USIM) can use K. USIM application inside simcard store
 2. SUPI / IMSI
 3. Operator parameter 
 
+
+K is the root of trust and is master key for the authentication and security of msg. 
 Using K, the UDM generate the authentication vector that contain 
 1. RAND random challenge 
 2. AUTN authentication token 
@@ -449,7 +461,7 @@ The UE send the ue sercurity supported in registration request to CN.
 CN/UE calculate the kamf during authentication process. 
 AMF select the security algo supported at CN and UE and then calculate the k_nasint, k_nasenc key using kamf and selected security algo 
 AMF send the selected algo in security mode cmd to the UE.
-Using the Kamf and selected algo, UE compute the k_nasint, k_nasenc key on its end and send security mode compelte (which is first ciphered and integrity protected msg). 
+Using the Kamf and selected algo, UE compute the k_nasint, k_nasenc key on its end and send security mode compelte (which is first NAS ciphered and integrity protected msg). 
 Now all nas msg will be integrity and cryphered. 
 
 ALL KEY GRAPH: 
@@ -469,7 +481,7 @@ ICS
 ICS provide UE context to the GNB like UE security capability and K_gnb key.
 CU select the security algo and use kgnb and security algo to generate the key for ciphering and integrity (k_rrc_int,k_rrc_enc,k_up_enc)
 CU send security mode cmd to UE with selected integrity and ciphering algo 
-UE calculate key using kgnb and security algo in it end and send security mode complete
+UE calculate key using kgnb and security algo in it end and send security mode complete (which is first RRC ciphered and integrity protected msg)
 now all the RRC msg will be integrity and cryphered. 
 
 UE CAPABILITY: 
@@ -477,21 +489,19 @@ CU send ue capability enquiry which include requested frequencyBandList
 CU store the response and send it to CN also.  
 
 PDU SESSION SETUP: 
-QOS (Quality of service) : set of rules that define how traffic is control in terms of priority, delay, bandwidth, and reliability.
-GBR and non GBR (guaranteed data rate): A GBR flow has a minimum guaranteed throughput.
 
-1. AMF send PDU Session Resource Setup Request with UPF tunnel info(Tunnel id+IP) and pdu_session_setup_list which contain qos_flow_list.
+1. AMF send PDU Session Resource Setup Request with cn ngu tunnel info(Tunnel id+IP) and pdu_session_setup_list which contain qos_flow_list.
 2. QOS Flow mapping 
-   The gNB RRC decides the number of DRB and the QoS flow grouping policy during PDU Session setup. and
+   The gNB RRC decides the number of DRB and the QoS flow grouping. 
+   Multiple qos flow can be mapped to same drb. and each drb is mapped to a gtp tunnel
    After the DRBs are created, SDAP mapped the qos flow to drb and during data transfer it willl do packet mapping. 
-   Multiple qos flow can be mapped to same drb. GBR flow often get dedicated drb and non GBR flow often multiflexed. 
    PDU Session 10
-      ├── QoS Flow QFI=1 → VoNR (GBR) → DRB 1
-      └── QoS Flow QFI=5 → Internet (non-GBR) → DRB 2
+      ├── QoS Flow QFI=1 → DRB 1 → GTP tunnel 
+      └── QoS Flow QFI=5 → DRB 2 → GTP tunnel 
 3. gNB send UCS with cu f1u tunnel info to the DU.
 4. du send UCS response with du f1u tunnel info.
 5. gnb send rrc reconfig ue.
-6. gnb send pdu_session_setup_response with the ngu tunnel info.
+6. gnb send pdu_session_setup_response with the cu ngu tunnel info.
 
 
 pdu session :  cn tunnel id/ endpoint , and qos flow setup 
@@ -500,7 +510,15 @@ UCS resp :  drbsetuplist (du tunnel id/endpoint), dutocucontainer (measgap, cell
 rrc reconfig : drbtoaddmod , srbtoaddmod , measconfig , mastercellgroupconfig 
 
 
+TERMENOLOGY 
+QOS (Quality of service) : set of rules that define how traffic is control in terms of priority, reliability, delay and  bandwidth. 
+GBR and non GBR (guaranteed data rate) 
+Multiple qos flow can be mapped to same drb. GBR flow often get dedicated drb and non GBR flow often multiflexed. 
 
+TAC: 
+Slice: 
+PLMN:  mcc + mnc
+nrcgi: PLMN + cellidentity (gnbid + cell id)  
 
 
 IE RELATED: 
