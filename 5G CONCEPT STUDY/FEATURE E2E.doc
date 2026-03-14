@@ -200,3 +200,10 @@ No authentication is required, but the security key are refresh.
 
 
 
+######################################################################RRC Release with redirection 
+Network release the radio connection with redirection to another cell 
+Reason 
+1. cell switch off 
+2. voice call : if gnb dont support the voice call
+3. Emergency fallback service 
+

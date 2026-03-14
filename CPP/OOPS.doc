@@ -1,55 +1,143 @@
-Class: Class is a custom data structure in which we define the variable and the function in the same unit.
-Object: Instance of class
+CLASS : Class is a custom data structure in which we define the variable and functions into the single unit. 
+OBJECT : Object is a instance of class. 
 
-OOPS: 
-1. Encapsulation and data hiding: Binding data and methods together inside a single unit and restricting direct access to some components.
-2. Inheritence: Allows a child class to acquire properties and behavior of a parent class
-3. Polymorphism:
+OOPS PILLARS:
+1. Encapsulation and data hiding : Binding data and methods together inside a single unit and restricting direct access to some components.
+2. Inheritance : Allows a child class to acquire properties and behavior of a parent class. 
+3. Polymorphism :
     * Compile time:
         Function overloading : Multiple functions with the same name but different parameter
-        operator overloading : Redefining the operators for user-defined data type.
-    * Run time: 
-        Method overriding (virtual function):
-            Pointer of the parent class can point to the object of child class. 
-            So it will call the function by the pointer type instead of object type 
-            So we make the function virtual. 
-4. Abstraction:
-    Pure virtual function: virtual function with no definition in the base class
-    Abstract class: Class with any pure virtual function , object cannot be created 
-    Abstract class is inherit by the child class. 
+        Operator overloading : Redefining the operators for user-defined data type.
+    * Run time:
+        Method overriding (via virtual function) : 
+            Overiding the function in the child class. 
+            Parent class pointer can point to the object of the child class, So the pointer will call the function based on the pointer type. 
+            A virtual function instead of calling the function based on the pointer type it call by the actual object type. 
 
-Smart pointer:
+4. Abstraction : 
+    Abstraction means showing only essential features and hiding implementation. 
+    Pure virtual function : virtual function with no definition in the base class 
+    Abstract Clss : A class with any pure virtual function and it object cannot be created.
+
+SMART POINTER 
+Raw pointers require manual new/delete, which can cause memory leak, dangling pointer , double delete. 
 Automatically manages the lifetime of dynamically allocated memory
 It scope is the scope of the pointer 
 
-1. unique_ptr<int> 
-*Only one owner at a time
-*Cannot be copied, only moved
+1. unique_ptr
+    Only one owner at a time. 
+    Cannot be copied, only moved.
+2. shared_ptr
+    Multiple owners allowed
+    Uses reference counting
+    Memory freed when count becomes zero
+3. weak_ptr
+    Works with shared_ptr
+    Does not increase reference count
+    Used to break circular dependency
 
-2. shared_ptr<int> 
-*Multiple owners allowed
-*Uses reference counting
-*Memory freed when count becomes zero
+VARIABLE LIFECYCLE  
+1. local 
+2. static 
+3. global 
+4. dynamic
 
-3. weak_ptr<int>
-*Works with shared_ptr
-*Does not increase reference count
-*Used to break circular dependency
+SOCKET CONNECTION (TCP,UDP,SCTP) 
+A socket connection is way by which two application usually on different machine will communicate over the network. 
+Protocol is the set of rules that defines how data is formatted, transmitted, and interpreted between two endpoints over the network.
 
-Variable lifecycle: 
-1. Local : within the block 
-2. Static: First call for static, At program termination
-3. Global: Before main() start , At program termination
-4. Dynamic: when delete is called 
+Socket = IP address + Port number + Protocol 
+
+How Socket work: 
+Application (your C++ program)
+↓
+Socket API (send/recv)
+↓
+Transport Layer (TCP / UDP / SCTP)
+↓
+IP
+↓
+Network
 
 
-Socket:
-UDP
-TCP
-SCTP
+| Feature                      | UDP                           | TCP                                | SCTP                               |
+| ---------------------------- | ----------------------------- | ---------------------------------- | ---------------------------------- |
+| Connection type              | Connectionless                | Connection-based                   | Connection-based                   |
+| Reliability / Retransmission | Unreliable, no retransmission | Reliable, retransmission supported | Reliable, retransmission supported |
+| Flow / Congestion control    | ❌ Not supported              | ✅ Supported                      | ✅ Supported                       |
+| Ordering                     | Not ordered                   | Strict ordered (global)            | Ordered per stream                 |
+| Data model                   | Datagram                      | Byte stream                        | Message-oriented chunk             |
+| Multistreaming               | ❌ Not supported              | ❌ Not supported                  | ✅ Supported                       |
+| Multihoming                  | ❌ Not supported              | ❌ Not supported                  | ✅ Supported                       |
 
-Multithreading 
 
+Flow Control (send rate < receiver capacity)
+Congestion control (send rate < network capacity)
+Ordered : Packet 2 is block until the packet 1 is transmitted 
+Datagram : one complete message.
+Bytestream : continuous flow of bytes with no message boundaries.
+SCTP chunk : message is fragmented into chunk and transmitted and then reassemble.
+Multistreaming : single connection can carry multiple independent ordered data streams in parallel.
+Multihoming :  endpoint can uses multiple IP addresses within a single association to provide path redundancy and failover.
+
+1. UDP
+    no handshake
+2. TCP 
+    2 way handshake
+    SYN
+    SYN-ACK
+    ACK
+3. SCTP 
+    4 way handshake
+    INIT
+    INIT-ACK (with cookie)
+    COOKIE-ECHO
+    COOKIE-ACK
+
+Why 4 way handshake is required instead of 3 way ? 
+The server allocates connection resources immediately after receiving SYN.
+If an attacker sends many fake SYNs:
+    *Server allocates memory
+    *Client never completes handshake
+    *Server resources get exhausted
+This is called SYN Flood attack 
+
+How to make a TCP Socket connection ? 
+1. Server side 
+socket(): Creates a file descriptor representing the socket.
+    int server_fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+bind() —  Associates the socket with a local address.
+    bind(server_fd, (sockaddr*)&addr, sizeof(addr));
+listen() — Puts the socket into listening mode.
+    listen(server_fd, backlog);
+accept() — establish connection
+    int client_fd = accept(server_fd, nullptr, nullptr);
+
+2. Client side 
+socket():
+    int sock = socket(AF_INET, SOCK_STREAM, 0);
+connect() — initiate handshake
+    connect(sock, (sockaddr*)&server_addr, sizeof(server_addr));
+
+
+send()
+recv()
+close(fd);
+
+
+MULTITHREADING 
+
+
+
+
+MEMORY MANAGEMENT 
+
+VALGRAINT 
+SONARQUBE 
+STATE MACHINE 
+FUNCTION POINTER
+IPC MECHANISM 
+SCTP DEBUGGING 
 
 Setup: 
 X86: A system running on an x86 processor architecture.

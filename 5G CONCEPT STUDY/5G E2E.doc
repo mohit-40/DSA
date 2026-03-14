@@ -22,6 +22,10 @@ CU DU
 RRC  SDAP 
 NAS
 
+
+
+
+
 3. EACH PROTOCOL SIGNIFICANCE 
 PHY	Transmission over air
 MAC	Scheduling
@@ -199,11 +203,14 @@ LTE has Single Numerology (u=1, SCS = 15khz, slot = 1 each) vs 5G has multiple n
 no concept of BWP in 4g 
 
 6. 
-Smallest time-freq unit = Resource Element (RE) = 1 subcarrier x 1 OFDM symbol.
-1 PRB/CRB = 1 RB = 12 subcarriers x 1 slot (14 OFDM symbols) 
+Smallest time-freq unit = 
+1 RB = 12 subcarriers 
+1 RE = 1 subcarrier x 1 OFDM symbol
+1 REG = 12 RE 
+1 CCE = 6 REG
+
 RB is allocated to a UE 
 num RB = (BW/SCS)/12 = BW/(SCS*12)
-
 CRB(relative to point A) / PRB(relative to BWP)
 
 7. 
@@ -247,36 +254,38 @@ KSSB = The gap between the SSB and CRB of SSB.
 fSSB START = fPointA + (OFFSETTOPOINTA + kSSB) x 15kHz(SCS)
 
 12. BWP:
-BWP is a mechanism to divide a whole channel band into multiple segments and switch among the subbands depending on situation.
-For each carrier, you can configure up to 4 DL BWPs and up to 4 UL BWPs for a UE. 
-But Only one DL and one UL BWP are active at a time
-Minimum bandwidth of a BWP should be equal or larger than SSB Bandwidth,but It is not mandatory for every BWP should transmit SSB
-There are roughly 3 ways of BWP switching : Timer based, DCI based, RRC Based
-It would require a certain amount of time to switch between BWPs and the minimum switching time is up to UE capability which should be informed to network via UE capability Information.
+Whole channel band is divided into multiple segments called BWP. 
+UE actually uses BWP for transmission and reception at a given time.
 
-Why BWP Exists
-1. UE Power Saving: UE processes only the active BWP instead of monitoring a 100 MHz carrier
-2. Multi-Numerology Support: Different BWPs can have different numerologies
+A. Multiple BWPs can be configured
+   UE can have up to 4 DL BWPs and 4 UL BWPs
+   But only one DL and one UL BWP active at a time 
+B. Switching between BWPs 
+   Timer based, DCI based, RRC Based
 
+C. Minimum bandwidth of a BWP should be equal or larger than SSB Bandwidth,but It is not mandatory for every BWP should transmit SSB   
+   It would require a certain amount of time to switch between BWPs and the minimum switching time is tell in UE capability by UE. 
+
+D. Why BWP Exists
+   1. UE Power Saving: UE processes only the active BWP of 20MHz instead of monitoring a 100 MHz carrier
+   2. Multi-Numerology Support: Different BWPs can have different numerologies
+   3. Adapt bandwidth for different traffic types 
+      low traffic → small BWP
+      High throughput → large BWP
+
+E. BWP types: Configured in RRC Reconfiguration
+   Initial BWP
+   firstActiveBWP
+   Default BWP
+   regular BWPs
 
 EXAMPLE:
-PRB0 BWP0
-PRB1
-PRBn
+BWP0     BWP1      
+---------------
+PRB0     PRB0 
+PRB1     PRB1
+PRBn     PRBn
 
-PRB0 BWP1
-PRB1
-PRBn
-
-PRB0 BWP2
-PRB1
-PRBn
-
-BWP types: These are defined in RRC message
-Initial BWP, 
-firstActiveBWP: These are defined in RRC message
-Default BWP
-regular BWPs
 
 15. CHANNELS:
 Everything (system info, control signals, user data) over the air is transmitted in radio frames,
@@ -286,19 +295,20 @@ and what goes into those frames is determined by physical channels like PBCH,PRA
 🔹 PDCCH → tells you about PDSCH
 🔹 PDSCH → carries the actual message/data
 
-Logical channel : Data is transfer from rlc to mac using logical channel. 
+Q. Logical channel : Data is transfer from rlc to mac using logical channel. 
 
-5 type of logical channel: 
-BCCH,PCCH,CCCH(before rrc),DCCH(after rrc),DTCH(user)
+   5 type of logical channel: 
+   BCCH,PCCH,CCCH(before rrc),DCCH(after rrc),DTCH(user)
 
-Transport channel : data is transfer from mac to phy using transport channel 
-5 type of transport channel: 
-BCH,RACH,PCH,DL-SCH,UL-SCH
+B. Transport channel : data is transfer from mac to phy using transport channel 
+   5 type of transport channel: 
+   BCH,RACH,PCH,DL-SCH,UL-SCH
 
-Physical channel : data is transfer from phy to air using physical channel.  
-6 type of transport channel:
-PBCH,PRACH, PDCCH, PDSCH, PUCCH , PUSCH
+C. Physical channel : data is transfer from phy to air using physical channel.  
+   6 type of transport channel:
+   PBCH,PRACH, PDCCH, PDSCH, PUCCH , PUSCH
 
+CHANNEL MAPPING (REFER IMG)
 
 16. SSB ( Synchronization Signal Block)
 SSB signal is for achieving  downlink synchronization. It gives the UE cell, frame timing and MIB info. 
@@ -311,18 +321,18 @@ PBCH -> carries MIB
 UE need SSB for continuous downlink synchronization even after ue attach as it contain the frame timing so ue can align with the symbol boundry. 
 
 1. Downlink Synchronization 
-SSB contain the frame timing so UE can align with the symbol boundry. 
+   SSB contain the frame timing so UE can align with the symbol boundry. 
 2. Mobility Measurements
-UE measure SSB of serving and neighbor cell. 
-UE calculate the SSB (RSRQ,RSRP,SINR) and send measurement report to gnb 
+   UE measure SSB of serving and neighbor cell. 
+   UE calculate the SSB (RSRQ,RSRP,SINR) and send measurement report to gnb 
 3. Beam management (Beam tracking/beam switching)
-cell transmit multiple beam and each beam carry SSB. 
-UE measure SSB of each beam and select the best beam 
-If current beam become weak then UE switch to better beam, 
+   cell transmit multiple beam and each beam carry SSB. 
+   UE measure SSB of each beam and select the best beam 
+   If current beam become weak then UE switch to better beam, 
 4. Detech RLF 
-weak SSB of serving cell result in UE going out-of-syn 
-after N310 count ue start t310 timer
-after t310 timer expire, RLF is declared 
+   weak SSB of serving cell result in UE going out-of-syn 
+   after N310 count ue start t310 timer
+   after t310 timer expire, RLF is declared 
 
 SSB Burst: A short time window (about 5 ms) during which multiple SSBs may be transmitted, often in different beam directions.
 SSBPositionsInBurst: it tell UE the OFDM symbol positions of SSBs which is transmitted in this burst.
@@ -411,18 +421,18 @@ Preamble: UE transmits the preamble on the PRACH.
 1. UE ramdonly select one of the availble preamble which is a Zadoff chu sequence (predefined 1-64) and tramsmit it on the RACH (PRACH channel)
 2. gnb dont know the RACH timing but it know the time window, so to find the rach timing it correlate all 64 seq with the received signal over time interval.
    correlation of two same Zadoff seq is high only when the timing are aligned.
-3. gnb send msg2(RAR) that include timing advance (ul signal is aligned with slot boundry), uplink grant and TCRNTI. 
+3. gnb send msg2(RAR) that include timing advance (ul signal is aligned with slot boundry), TCRNTI and uplink grant for msg3  
 4. ue send msg3 over SRB0 that include the ue identity using the uplink grant received in RAR.
-5. gnb may recevie multiple msg3 if there is contention, choose the one with strongest power, replace crnti = tcrnti, create sib1 and send the msg4 with ue identity. 
-6. ue will receive msg4 and if the ue identity matches then the contention is resolved otherwise restart rach OR (t300 timer expire)
+5. gnb may recevie multiple msg3 if there is contention, choose the one with strongest power, replace crnti = tcrnti, create srb1 and send the msg4 with ue identity. 
+6. multiple ue will receive msg4 and if the ue identity matches then the contention is resolved otherwise restart rach OR (t300 timer expire)
 
 UE send the rrc setup complete which include the NAS msg(registration request)
-gnb select the amf for this ue based on: PLMN, slice, TAC, and send initial_ue_msg which include id, NAS, establishment cause, userlocationinfo, slice
+gnb select the amf for this ue based on: PLMN, slice, TAC, and send initial_ue_msg which include NAS, establishment cause, userlocationinfo, slice
 
 AUTENTICATION REQ : to verity the UE and network are legitimate and compute security key Kamf.
-SECURITY MODE CMD : to enable  integrity and ciphering of NAS msg
+SECURITY MODE CMD : to enable integrity and ciphering of NAS msg
 ICS : 
-   Provide UE context to GNB
+   Provide UE context to GNB 
    Trigger RRC Security Mode Command 
    Trigger UE capability enquiry
 PDU SESSION RESOUCSE SETUP REQ: create drb and map qos flow , share the F1u/NGU tunnel info btw CU-CN and CU-DU 
@@ -529,4 +539,6 @@ Secondry cell group config:
 Full config and delta config => cu tell the du to update and replace the configration resptivly.
 RRC Reconfiguration: measconfig, radiobearerconfig, cellgroupconfig
 cellgroupconfig: PHY,MAC,RLC config , Spcellconfig 
+
+## CELL SETUP PROCEDURE 
 
