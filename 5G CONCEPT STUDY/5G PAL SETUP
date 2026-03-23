@@ -1,0 +1,103 @@
+SETUP 
+
+1.
+X86: A system running on an x86 processor. 
+NXP: A system running on an NXP ARM processor.
+DPDK: is a library and driver which allows fast user-packer processing by bypassing the Linux kernel.
+
+2.
+PCIe :      high-speed interface standard used to connect computer component to the motherboard 
+NIC Card :  component that enables a computer to connect to a network allowing communication by sending and receiving data. 
+Interface : data gateway 
+
+Switch :  connects multiple devices within a local area network (LAN), allowing them to communicate and share data efficiently.
+            it do the MAC-port mapping
+
+MAC address : Every interface has a MAC address, Also A ip is assign to the interface for communication using IP protocol 
+ARP resolution:  (IP → MAC mapping)
+hugepages : larger memory blocks → more efficient memory handling, DPDK uses hugepages for fast, zero-copy, low-latency packet processing
+
+(interface->pci address -> mac address -> ip assign)
+
+3.
+Network Cable
+   ↓
+NIC Port/NIC Hardware                    : The NIC card is plugged into a PCIe bus slot on the motherboard.
+   ↓
+NIC Driver (i40e, iavf)                  : The Driver create interface and maps the pci address to interfaces.
+   ↓
+Network Interface (enp177s0f0np0)
+   ↓
+Operating System
+   ↓
+Application
+
+
+Network Cable
+   ↓
+NIC Port / NIC Hardware (PCIe device)
+   ↓
+DPDK Driver (vfio-pci / igb_uio)
+   ↓
+DPDK PMD (Poll Mode Driver)
+   ↓
+RX/TX Queues (rte_eth_dev)
+   ↓
+Hugepage Memory (rte_mbuf buffers)
+   ↓
+Application (gnb, uesim, UPF, etc.)
+
+
+4.
+You assign an IP to a interface when you want the system to communicate using IP protocols (TCP/IP, UDP, etc.). Otherwise, an interface can operate without an IP.
+Multiple IP addresses can be assigned to a single interface.
+
+5.  netstat can display:
+active network connections  netstat -tu
+listening ports             netstat -l 
+routing tables              netstat -r
+interface statistics
+
+ss -n -p | grep sctp
+
+dpdk binding: 
+dpdk-devbind.py -b vfio-pci 0000:b1:02.0
+
+ip addr : interface and their ip, mac addr  
+ip addr add 192.168.1.10/24 dev enp177s0f0np0
+ip addr show enp177s0f0np0
+
+ethtool eno8403 : 
+
+lshw -c network -businfo 
+
+
+
+6. mgmt interface ? 
+is it connected all other ? 
+what does ping ip mean 
+ngp::ret ngp::fast_pkt_tx_inst::send_pkt_burst(ngp::pkt_burst&, uint16_t&) : MAC Resolution failed for Port: 0000:b1:02.0, IpAddr: 5.5.5.12
+ip link show 
+make the ip up on both interface , and then ping the ip to check the connection between the interface 
+
+
+
+
+
+
+
+
+
+
+
+
+
+sctp: 
+stcp thread open => 
+
+on_socket_create => start connection by sending init , (initmsg.sinit_max_attempts)
+on_connect => send assoc_up_ind to gnb (called after cookie ack)
+on_dicconect => send assoc_down_ind to gnb 
+on_receive => sctp_common_msg_rx_ind 
+
+sctp_client_setup_request => create_thread or send assoc_up_ind => 

@@ -43,10 +43,10 @@ VARIABLE LIFECYCLE
 4. dynamic
 
 SOCKET CONNECTION (TCP,UDP,SCTP) 
-A socket connection is way by which two application usually on different machine will communicate over the network. 
-Protocol is the set of rules that defines how data is formatted, transmitted, and interpreted between two endpoints over the network.
-
+Socket is not wireless. it is way by which two application usually on different machine will communicate over the network. 
 Socket = IP address + Port number + Protocol 
+
+Protocol is the set of rules that defines how data is formatted, transmitted, and interpreted between two endpoints over the network.
 
 How Socket work: 
 Application (your C++ program)
@@ -138,8 +138,4 @@ STATE MACHINE
 FUNCTION POINTER
 IPC MECHANISM 
 SCTP DEBUGGING 
-
-Setup: 
-X86: A system running on an x86 processor architecture.
-NXP: A system running on an NXP ARM processor.
-DPDK: is a library and driver which allows fast user-packer processing by bypassing the Linux kernel.
+Bluetooth

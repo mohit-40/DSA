@@ -23,9 +23,6 @@ RRC  SDAP
 NAS
 
 
-
-
-
 3. EACH PROTOCOL SIGNIFICANCE 
 PHY	Transmission over air
 MAC	Scheduling
@@ -295,7 +292,7 @@ and what goes into those frames is determined by physical channels like PBCH,PRA
 🔹 PDCCH → tells you about PDSCH
 🔹 PDSCH → carries the actual message/data
 
-Q. Logical channel : Data is transfer from rlc to mac using logical channel. 
+A. Logical channel : Data is transfer from rlc to mac using logical channel. 
 
    5 type of logical channel: 
    BCCH,PCCH,CCCH(before rrc),DCCH(after rrc),DTCH(user)
